@@ -38,6 +38,7 @@
 
     var cssW = 840;
     var cssH = 152;
+    var lastStageW = 0;
     var scene = null;
     var isVisible = true;
     var cycleMs = 7000;
@@ -105,14 +106,21 @@
         gap
       );
 
-      // Target wordmark: "Enterprise" (ink) + "Flow" (cobalt)
-      var fontSize = Math.max(26, Math.min(68, Math.floor(width / 10.6)));
-      var fontSpec = "800 " + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-
+      // Target wordmark: "Enterprise" (ink) + "Flow" (cobalt) — auto-fitted to canvas width
+      var fontSize = Math.max(20, Math.min(68, Math.floor(width / 10.6)));
       var mc = document.createElement("canvas").getContext("2d");
+      var fontSpec = "800 " + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       mc.font = fontSpec;
       var wEnt = mc.measureText("Enterprise").width;
       var wFlow = mc.measureText("Flow").width;
+      var maxTextW = Math.max(180, width - 20);
+      if (wEnt + wFlow > maxTextW) {
+        fontSize = Math.max(18, Math.floor(fontSize * (maxTextW / (wEnt + wFlow))));
+        fontSpec = "800 " + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        mc.font = fontSpec;
+        wEnt = mc.measureText("Enterprise").width;
+        wFlow = mc.measureText("Flow").width;
+      }
       var startX = Math.floor((width - (wEnt + wFlow)) / 2);
 
       var targetE = sampleOffscreenPixels(
@@ -202,11 +210,17 @@
       };
     }
 
-    function resizeCanvas() {
+    function resizeCanvas(force) {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       var rect = fissionStageEl.getBoundingClientRect();
-      cssW = Math.min(840, Math.max(280, Math.floor(rect.width - 24)));
-      cssH = cssW < 520 ? 118 : 152;
+      var availW = Math.floor(rect.width - 20);
+      var nextW = Math.min(840, Math.max(220, availW));
+      if (!force && lastStageW > 0 && Math.abs(nextW - lastStageW) < 2) {
+        return;
+      }
+      lastStageW = nextW;
+      cssW = nextW;
+      cssH = cssW < 520 ? 102 : 152;
       fissionCanvas.style.width = cssW + "px";
       fissionCanvas.style.height = cssH + "px";
       fissionCanvas.width = Math.floor(cssW * dpr);
@@ -374,10 +388,12 @@
 
     window.addEventListener("resize", function () {
       if (resizeTimer) window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(resizeCanvas, 120);
+      resizeTimer = window.setTimeout(function () {
+        resizeCanvas(false);
+      }, 120);
     });
 
-    resizeCanvas();
+    resizeCanvas(true);
     updateFissionToggleLabel();
     window.requestAnimationFrame(tick);
   })();
@@ -398,10 +414,16 @@
     var packets = [];
     var rafId = null;
 
-    function setup() {
+    function setup(force) {
+      var nextW = window.innerWidth;
+      var nextH = window.innerHeight;
+      // Ignore mobile browser URL-bar vertical jitter during portrait scroll
+      if (!force && w > 0 && Math.abs(nextW - w) < 2 && Math.abs(nextH - h) < 140) {
+        return;
+      }
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
+      w = nextW;
+      h = nextH;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -521,8 +543,10 @@
       rafId = window.requestAnimationFrame(draw);
     }
 
-    setup();
-    window.addEventListener("resize", setup);
+    setup(true);
+    window.addEventListener("resize", function () {
+      setup(false);
+    });
     rafId = window.requestAnimationFrame(draw);
     window.addEventListener("beforeunload", function () {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
