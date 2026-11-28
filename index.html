@@ -11,7 +11,7 @@
   <link
     rel="icon"
     type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8.5' fill='%230f172a'/%3E%3Cpath d='M7 10 C12.5 10, 12.5 16, 18.5 16' fill='none' stroke='%2360a5fa' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M7 22 C12.5 22, 12.5 16, 18.5 16' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M17.5 16 L24.5 16' fill='none' stroke='%2334d399' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='10' r='2.1' fill='%2393c5fd'/%3E%3Ccircle cx='7' cy='22' r='2.2' fill='%23fbbf24'/%3E%3Ccircle cx='25' cy='16' r='2.9' fill='%2334d399'/%3E%3C/svg%3E"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 29 L16 6' fill='none' stroke='%232563eb' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 25 C16 20.5, 6.5 19.5, 6.5 14.5' fill='none' stroke='%232563eb' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M16 25 C16 20.5, 25.5 19.5, 25.5 14.5' fill='none' stroke='%232563eb' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M16 17.5 C16 13.5, 10 13, 10 8.8' fill='none' stroke='%230ea5e9' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16 17.5 C16 13.5, 22 13, 22 8.8' fill='none' stroke='%230ea5e9' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='6.5' cy='14.2' r='2.3' fill='%230284c7'/%3E%3Ccircle cx='25.5' cy='14.2' r='2.3' fill='%230284c7'/%3E%3Ccircle cx='10' cy='8.6' r='2.1' fill='%2310b981'/%3E%3Ccircle cx='22' cy='8.6' r='2.1' fill='%2310b981'/%3E%3Ccircle cx='16' cy='5' r='2.7' fill='%2310b981'/%3E%3C/svg%3E"
   />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -22,60 +22,69 @@
   <header class="topbar" role="banner">
     <div class="container topbar-inner">
       <a class="brand" href="#top" aria-label="EnterpriseFlow Home">
-        <!-- Laminar Flow Resolution Logo: telemetry (blue) + incident (amber) converge smoothly into verified resolution (emerald) -->
-        <svg class="brand-logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <!-- Vertical Flow-Tree Logo: transparent background, rising laminar trunk branching smoothly into verified resolution nodes -->
+        <svg class="brand-logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="ef-tile-bg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#172554" />
-              <stop offset="55%" stop-color="#0f172a" />
-              <stop offset="100%" stop-color="#0b1220" />
+            <linearGradient id="ef-tree-trunk" x1="16" y1="29" x2="16" y2="5" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0f172a" />
+              <stop offset="48%" stop-color="#1d4ed8" />
+              <stop offset="100%" stop-color="#059669" />
             </linearGradient>
-            <linearGradient id="ef-flow-top" x1="7" y1="10" x2="19" y2="16" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#93c5fd" />
-              <stop offset="100%" stop-color="#38bdf8" />
+            <linearGradient id="ef-tree-lower" x1="16" y1="25" x2="16" y2="14" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1d4ed8" />
+              <stop offset="100%" stop-color="#0ea5e9" />
             </linearGradient>
-            <linearGradient id="ef-flow-bot" x1="7" y1="22" x2="19" y2="16" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fbbf24" />
-              <stop offset="52%" stop-color="#3b82f6" />
-              <stop offset="100%" stop-color="#38bdf8" />
-            </linearGradient>
-            <linearGradient id="ef-flow-grad" x1="16" y1="16" x2="26" y2="16" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#38bdf8" />
-              <stop offset="100%" stop-color="#34d399" />
+            <linearGradient id="ef-tree-upper" x1="16" y1="18" x2="16" y2="8.5" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="100%" stop-color="#059669" />
             </linearGradient>
           </defs>
-          <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.5" fill="url(#ef-tile-bg)" stroke="#1e293b" stroke-width="1.2" />
-          <!-- Upper telemetry stream converging smoothly into main channel -->
+          <!-- Lower flowing branches -->
           <path
-            d="M 7 10 C 12.6 10, 12.6 16, 18.2 16"
+            d="M 16 25 C 16 20.5, 6.8 19.5, 6.8 14.5"
             fill="none"
-            stroke="url(#ef-flow-top)"
-            stroke-width="2.5"
+            stroke="url(#ef-tree-lower)"
+            stroke-width="2.2"
             stroke-linecap="round"
           />
-          <!-- Lower incident stream channeled smoothly upward into main channel -->
           <path
-            d="M 7 22 C 12.6 22, 12.6 16, 18.2 16"
+            d="M 16 25 C 16 20.5, 25.2 19.5, 25.2 14.5"
             fill="none"
-            stroke="url(#ef-flow-bot)"
-            stroke-width="2.5"
+            stroke="url(#ef-tree-lower)"
+            stroke-width="2.2"
             stroke-linecap="round"
           />
-          <!-- Unified laminar resolution output stream -->
+          <!-- Upper flowing branches -->
           <path
-            d="M 17.2 16 L 24.4 16"
+            d="M 16 17.5 C 16 13.5, 10.2 13, 10.2 8.8"
             fill="none"
-            stroke="url(#ef-flow-grad)"
-            stroke-width="3.1"
+            stroke="url(#ef-tree-upper)"
+            stroke-width="2.0"
             stroke-linecap="round"
           />
-          <!-- Input nodes: telemetry context (sky) & incoming incident signal (amber) -->
-          <circle cx="7" cy="10" r="2.0" fill="#93c5fd" />
-          <circle cx="7" cy="22" r="2.1" fill="#fbbf24" />
-          <!-- Verified resolution halo + emerald core + specular highlight -->
-          <circle cx="25" cy="16" r="4.6" fill="#34d399" opacity="0.22" />
-          <circle cx="25" cy="16" r="2.6" fill="#34d399" />
-          <circle cx="25" cy="16" r="1.0" fill="#ecfdf5" />
+          <path
+            d="M 16 17.5 C 16 13.5, 21.8 13, 21.8 8.8"
+            fill="none"
+            stroke="url(#ef-tree-upper)"
+            stroke-width="2.0"
+            stroke-linecap="round"
+          />
+          <!-- Central rising flow trunk -->
+          <path
+            d="M 16 28.6 L 16 5.6"
+            fill="none"
+            stroke="url(#ef-tree-trunk)"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          />
+          <!-- Canopy flow nodes -->
+          <circle cx="6.8" cy="14.2" r="2.1" fill="#0284c7" />
+          <circle cx="25.2" cy="14.2" r="2.1" fill="#0284c7" />
+          <circle cx="10.2" cy="8.6" r="1.95" fill="#059669" />
+          <circle cx="21.8" cy="8.6" r="1.95" fill="#059669" />
+          <!-- Crown apex halo + verified emerald core -->
+          <circle cx="16" cy="5.0" r="4.0" fill="#059669" opacity="0.16" />
+          <circle cx="16" cy="5.0" r="2.35" fill="#059669" />
         </svg>
         <span class="brand-name">EnterpriseFlow</span>
       </a>
