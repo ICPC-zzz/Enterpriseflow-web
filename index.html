@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnterpriseFlow — Evidence-Driven Autonomous Kubernetes SRE Agent</title>
+  <meta
+    name="description"
+    content="EnterpriseFlow is an evidence-driven, fail-closed autonomous SRE agent for safe Kubernetes diagnosis and controlled mitigation."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffffff'/%3E%3Cg fill='%230f172a'%3E%3Crect x='2' y='4' width='4' height='4'/%3E%3Crect x='6.5' y='4' width='4' height='4'/%3E%3Crect x='11' y='4' width='4' height='4'/%3E%3Crect x='2' y='9' width='4' height='4'/%3E%3Crect x='2' y='14' width='4' height='4'/%3E%3Crect x='6.5' y='14' width='4' height='4'/%3E%3Crect x='11' y='14' width='4' height='4'/%3E%3Crect x='2' y='19' width='4' height='4'/%3E%3Crect x='2' y='24' width='4' height='4'/%3E%3Crect x='6.5' y='24' width='4' height='4'/%3E%3Crect x='11' y='24' width='4' height='4'/%3E%3C/g%3E%3Cg fill='%231d4ed8'%3E%3Crect x='17' y='4' width='4' height='4'/%3E%3Crect x='21.5' y='4' width='4' height='4'/%3E%3Crect x='26' y='4' width='4' height='4'/%3E%3Crect x='17' y='9' width='4' height='4'/%3E%3Crect x='17' y='14' width='4' height='4'/%3E%3Crect x='21.5' y='14' width='4' height='4'/%3E%3Crect x='26' y='14' width='4' height='4'/%3E%3Crect x='17' y='19' width='4' height='4'/%3E%3Crect x='17' y='24' width='4' height='4'/%3E%3C/g%3E%3Crect x='26' y='24' width='4' height='4' fill='%23047857'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Ambient subtle flow-graph canvas background -->
+  <canvas id="bg-flow-canvas" class="bg-flow-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar" role="banner">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="EnterpriseFlow Home">
+        <!-- Crisp pixel-block EF logo (matches the hero pixel-fission motif) -->
+        <svg class="brand-logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+          <!-- Pixel E (deep ink) -->
+          <g fill="#0f172a">
+            <rect x="3.5" y="5" width="3.6" height="3.6" rx="0.5" />
+            <rect x="7.6" y="5" width="3.6" height="3.6" rx="0.5" />
+            <rect x="11.7" y="5" width="3.6" height="3.6" rx="0.5" />
+            <rect x="3.5" y="9.4" width="3.6" height="3.6" rx="0.5" />
+            <rect x="3.5" y="13.8" width="3.6" height="3.6" rx="0.5" />
+            <rect x="7.6" y="13.8" width="3.6" height="3.6" rx="0.5" />
+            <rect x="11.7" y="13.8" width="3.6" height="3.6" rx="0.5" />
+            <rect x="3.5" y="18.2" width="3.6" height="3.6" rx="0.5" />
+            <rect x="3.5" y="22.6" width="3.6" height="3.6" rx="0.5" />
+            <rect x="7.6" y="22.6" width="3.6" height="3.6" rx="0.5" />
+            <rect x="11.7" y="22.6" width="3.6" height="3.6" rx="0.5" />
+          </g>
+          <!-- Pixel F (academic cobalt) -->
+          <g fill="#1d4ed8">
+            <rect x="17.2" y="5" width="3.6" height="3.6" rx="0.5" />
+            <rect x="21.3" y="5" width="3.6" height="3.6" rx="0.5" />
+            <rect x="25.4" y="5" width="3.6" height="3.6" rx="0.5" />
+            <rect x="17.2" y="9.4" width="3.6" height="3.6" rx="0.5" />
+            <rect x="17.2" y="13.8" width="3.6" height="3.6" rx="0.5" />
+            <rect x="21.3" y="13.8" width="3.6" height="3.6" rx="0.5" />
+            <rect x="25.4" y="13.8" width="3.6" height="3.6" rx="0.5" />
+            <rect x="17.2" y="18.2" width="3.6" height="3.6" rx="0.5" />
+            <rect x="17.2" y="22.6" width="3.6" height="3.6" rx="0.5" />
+          </g>
+          <!-- Verified emerald status pixel -->
+          <rect x="25.4" y="22.6" width="3.6" height="3.6" rx="0.5" fill="#047857" />
+        </svg>
+        <span class="brand-name">EnterpriseFlow</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#abstract" data-en="Overview" data-zh="概述">Overview</a>
+        <a href="#principles" data-en="Principles" data-zh="设计原则">Principles</a>
+        <a href="#lifecycle" data-en="Lifecycle" data-zh="安全闭环">Lifecycle</a>
+        <a href="#results" data-en="Evaluation" data-zh="评测结果">Evaluation</a>
+        <a href="#walkthrough" data-en="Walkthrough" data-zh="交互演示">Walkthrough</a>
+        <a href="#integrity" data-en="Auditability" data-zh="可审计性">Auditability</a>
+      </nav>
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="page-main">
+    <!-- Paper-style Hero Header with Looping Pixel-Fission Banner at Top -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow" data-en="PROJECT PAGE · AUTONOMOUS KUBERNETES SRE · CLOSED-SOURCE PREVIEW" data-zh="项目主页 · 自治 KUBERNETES 运维智能体 · 闭源预览版">
+          PROJECT PAGE · AUTONOMOUS KUBERNETES SRE · CLOSED-SOURCE PREVIEW
+        </p>
+
+        <!-- Looping Pixel-Fission Stage: Fused E+F <-> EnterpriseFlow -->
+        <div class="hero-fission-stage" id="hero-fission-stage">
+          <canvas
+            id="fission-canvas"
+            class="fission-canvas"
+            role="img"
+            aria-label="Animated pixel-fission wordmark transforming merged E and F into EnterpriseFlow"
+          ></canvas>
+          <button
+            type="button"
+            id="fission-toggle"
+            class="fission-toggle"
+            aria-pressed="false"
+            data-en="Pause"
+            data-zh="暂停"
+          >Pause</button>
+        </div>
+
+        <h1
+          class="paper-title"
+          data-en="Evidence-Driven, Fail-Closed Autonomous Agent for Safe Kubernetes Diagnosis and Controlled Mitigation"
+          data-zh="面向安全 Kubernetes 诊断与受控缓解的证据驱动、默认关闭自治运维智能体"
+        >
+          Evidence-Driven, Fail-Closed Autonomous Agent for Safe Kubernetes Diagnosis and Controlled Mitigation
+        </h1>
+
+        <div class="author-block">
+          <p class="author-line">
+            <span data-en="Independently developed by" data-zh="独立开发：">Independently developed by</span>
+            <a href="https://github.com/ICPC-zzz" target="_blank" rel="noopener noreferrer" class="author-link">ICPC-zzz</a>
+          </p>
+          <div class="meta-badges">
+            <span class="badge badge-neutral" data-en="Closed-Source" data-zh="闭源项目">Closed-Source</span>
+            <span class="badge badge-accent" data-en="SREGym-Lite 17×3 · Submitted for Review" data-zh="SREGym-Lite 17×3 · 已提交官方审榜">SREGym-Lite 17×3 · Submitted for Review</span>
+            <span class="badge badge-emerald" data-en="Single Cost-Efficient Model" data-zh="单一低成本模型">Single Cost-Efficient Model</span>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <a href="#results" class="btn btn-primary" data-en="Evaluation Results" data-zh="查看评测结果">Evaluation Results</a>
+          <a href="#walkthrough" class="btn btn-secondary" data-en="Interactive Walkthrough" data-zh="交互式排障演示">Interactive Walkthrough</a>
+          <a
+            href="https://github.com/ICPC-zzz"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary"
+          >
+            <svg class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+            </svg>
+            <span data-en="GitHub Profile" data-zh="GitHub 主页">GitHub Profile</span>
+          </a>
+        </div>
+
+        <!-- Key Metric Strip -->
+        <div class="stat-grid" aria-label="Headline evaluation metrics">
+          <div class="stat-card">
+            <div class="stat-value">100.0%</div>
+            <div class="stat-label" data-en="Diagnosis Pass Rate" data-zh="诊断通过率">Diagnosis Pass Rate</div>
+            <div class="stat-sub" data-en="51 / 51 runs · 99.78% avg score" data-zh="51 / 51 轮 · 均分 99.78%">51 / 51 runs · 99.78% avg score</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">98.04%</div>
+            <div class="stat-label" data-en="End-to-End Resolution" data-zh="端到端解决率 (E2E)">End-to-End Resolution</div>
+            <div class="stat-sub" data-en="50 / 51 runs · 17 scenarios × 3" data-zh="50 / 51 轮 · 17 场景 × 3 次">50 / 51 runs · 17 scenarios × 3</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">74s / 179s</div>
+            <div class="stat-label" data-en="Mean TTD / Mean TTM" data-zh="平均诊断 / 平均修复耗时">Mean TTD / Mean TTM</div>
+            <div class="stat-sub" data-en="578.9K tokens / run · 0 timeouts" data-zh="均值 578.9K tokens · 零超时">578.9K tokens / run · 0 timeouts</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">~$0.05</div>
+            <div class="stat-label" data-en="Cost per Run (Single Model)" data-zh="单轮成本（单一模型）">Cost per Run (Single Model)</div>
+            <div class="stat-sub" data-en="deepseek-flash only · ¥0.33 / run" data-zh="仅使用 deepseek-flash · ¥0.33 / 轮">deepseek-flash only · ¥0.33 / run</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abstract / Overview -->
+    <section id="abstract" class="section">
+      <div class="container narrow">
+        <h2 class="section-heading" data-en="Abstract" data-zh="概述">Abstract</h2>
+        <p
+          class="prose"
+          data-en="Autonomous Site Reliability Engineering (SRE) agents typically rely on unconstrained shell or administrative kubectl access paired with frontier-scale models. While convenient for prototyping, this pattern creates severe operational hazards: models can hallucinate root causes without observational grounding, execute destructive cluster mutations without concurrency protection, or prematurely declare recovery simply because a command returned exit code zero."
+          data-zh="现有的自治运维（SRE）智能体大多采用“为大模型开放任意 Shell 或管理员 kubectl 权限 + 堆叠昂贵旗舰模型”的做法。这种模式虽然原型搭建简单，却在真实运维中埋下严重隐患：模型可能在缺乏实测依据时臆测根因、在没有并发防漂移约束的情况下执行高危变更，或仅仅因为一条命令返回成功就草率宣称业务已经恢复。"
+        >
+          Autonomous Site Reliability Engineering (SRE) agents typically rely on unconstrained shell or administrative kubectl access paired with frontier-scale models. While convenient for prototyping, this pattern creates severe operational hazards: models can hallucinate root causes without observational grounding, execute destructive cluster mutations without concurrency protection, or prematurely declare recovery simply because a command returned exit code zero.
+        </p>
+        <p
+          class="prose"
+          data-en="EnterpriseFlow takes an evidence-driven, fail-closed approach. Rather than treating the language model as a trusted cluster operator, EnterpriseFlow strictly separates untrusted reasoning from server-enforced observation, authorization, execution, and verification boundaries. Every diagnosis must cite immutable observational evidence; every cluster mutation flows through scoped, auditable, compare-and-swap (CAS) protected execution with rollback readiness and independent post-action verification. Across a full 17×3 (51-run) SREGym-Lite evaluation using a single economical model (deepseek-flash), EnterpriseFlow achieves 100.0% diagnosis pass rate and 98.04% end-to-end resolution at roughly $0.05 (¥0.33) per run."
+          data-zh="EnterpriseFlow 采用证据驱动、默认关闭（Fail-Closed）的工程范式：绝不把大语言模型视为可信集群操作员，而是将“不可信的推理提案层”与“服务端强约束的观测、授权、执行与独立验证边界”严格解耦。每条诊断结论必须绑定不可篡改的实测观测证据；每次集群变更都必须经过受控范围校验、可审计的并发防漂移（CAS）执行、可回滚保障与独立事后验证。在使用单一低成本模型（deepseek-flash）完成的完整 17×3（51 轮）SREGym-Lite 全队列评测中，EnterpriseFlow 取得 100.0% 诊断通过率与 98.04% 端到端解决率，单轮成本仅约 ¥0.33（约 $0.05）。"
+        >
+          EnterpriseFlow takes an evidence-driven, fail-closed approach. Rather than treating the language model as a trusted cluster operator, EnterpriseFlow strictly separates untrusted reasoning from server-enforced observation, authorization, execution, and verification boundaries. Every diagnosis must cite immutable observational evidence; every cluster mutation flows through scoped, auditable, compare-and-swap (CAS) protected execution with rollback readiness and independent post-action verification. Across a full 17×3 (51-run) SREGym-Lite evaluation using a single economical model (deepseek-flash), EnterpriseFlow achieves 100.0% diagnosis pass rate and 98.04% end-to-end resolution at roughly $0.05 (¥0.33) per run.
+        </p>
+      </div>
+    </section>
+
+    <!-- Core Design Principles -->
+    <section id="principles" class="section section-tinted">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-heading" data-en="Core Design Principles" data-zh="核心设计原则">Core Design Principles</h2>
+          <p
+            class="section-lead"
+            data-en="EnterpriseFlow is built around four verifiable operational invariants rather than prompt heuristics or unrestricted terminal access."
+            data-zh="EnterpriseFlow 的核心竞争力建立在四项可验证的工程不变量之上，而非依赖提示词技巧或不受控终端权限。"
+          >
+            EnterpriseFlow is built around four verifiable operational invariants rather than prompt heuristics or unrestricted terminal access.
+          </p>
+        </div>
+
+        <div class="principles-grid">
+          <article class="principle-card">
+            <div class="principle-num">01</div>
+            <h3 data-en="Evidence-First, Never Guess" data-zh="证据优先，拒绝臆测">Evidence-First, Never Guess</h3>
+            <p
+              data-en="Every diagnostic claim is grounded in server-captured, immutable telemetry and Kubernetes object snapshots. When available observations are insufficient to confirm a root cause, EnterpriseFlow terminates honestly instead of fabricating a plausible answer."
+              data-zh="每条诊断结论都必须锚定在服务端采集的不可篡改遥测与 Kubernetes 对象快照上。当现有观测不足以确证根因时，系统宁可诚实拒答，也绝不编造“听起来合理”的结论。"
+            >
+              Every diagnostic claim is grounded in server-captured, immutable telemetry and Kubernetes object snapshots. When available observations are insufficient to confirm a root cause, EnterpriseFlow terminates honestly instead of fabricating a plausible answer.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <div class="principle-num">02</div>
+            <h3 data-en="Zero-Trust Tool Boundary" data-zh="零信任工具与权限边界">Zero-Trust Tool Boundary</h3>
+            <p
+              data-en="Model outputs are treated strictly as untrusted data, never execution authority. The model receives no shell, no raw kubectl write access, no arbitrary SQL or URL fetching, and no credential exposure. All endpoints, scopes, and redaction rules are server-owned."
+              data-zh="模型输出一律视为不可信提案，绝不作为执行权限依据。不向模型暴露任意 Shell、原始 kubectl 写入、SQL、任意 URL 访问或集群凭据；全部观测端点、作用范围与脱敏规则均由服务端刚性掌控。"
+            >
+              Model outputs are treated strictly as untrusted data, never execution authority. The model receives no shell, no raw kubectl write access, no arbitrary SQL or URL fetching, and no credential exposure. All endpoints, scopes, and redaction rules are server-owned.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <div class="principle-num">03</div>
+            <h3 data-en="Dual-Mode Governance" data-zh="评测与生产双模隔离">Dual-Mode Governance</h3>
+            <p
+              data-en="Benchmark rigor and enterprise safety are cleanly separated through an immutable mode policy. In production interactive mode, mutations require confirmed diagnostic evidence, explicit human operator approval bound to exact target diffs, CAS precondition checks, and rollback readiness."
+              data-zh="通过不可篡改的模式策略将“基准评测严谨性”与“企业生产安全性”严格隔离。在生产交互模式下，变更动作强制要求确证级诊断依据、绑定精确目标与变更差异的人工审批、并发防漂移（CAS）校验与可回滚保障。"
+            >
+              Benchmark rigor and enterprise safety are cleanly separated through an immutable mode policy. In production interactive mode, mutations require confirmed diagnostic evidence, explicit human operator approval bound to exact target diffs, CAS precondition checks, and rollback readiness.
+            </p>
+          </article>
+
+          <article class="principle-card">
+            <div class="principle-num">04</div>
+            <h3 data-en="Tool Success ≠ Business Recovery" data-zh="工具成功 ≠ 业务恢复">Tool Success ≠ Business Recovery</h3>
+            <p
+              data-en="EnterpriseFlow never allows the reasoning agent to grade its own repair. Diagnosis status, mutation dispatch, resource convergence, independent verification, and rollback state are tracked and reported as separate dimensions—never collapsed into a single optimistic pass/fail."
+              data-zh="绝不允许推理智能体给自己打分或宣称“已恢复”。诊断状态、动作派发、资源收敛、独立验证与回滚状态分别追踪并独立输出，绝不压缩为单一的乐观 PASS/FAIL。"
+            >
+              EnterpriseFlow never allows the reasoning agent to grade its own repair. Diagnosis status, mutation dispatch, resource convergence, independent verification, and rollback state are tracked and reported as separate dimensions—never collapsed into a single optimistic pass/fail.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conceptual Lifecycle Diagram -->
+    <section id="lifecycle" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-heading" data-en="Conceptual Safety Lifecycle" data-zh="概念层安全闭环">Conceptual Safety Lifecycle</h2>
+          <p
+            class="section-lead"
+            data-en="High-level separation between the untrusted reasoning loop and the server-enforced execution kernel."
+            data-zh="高层视角展示「不可信推理层」与「服务端强约束安全内核」的职责与信任边界。"
+          >
+            High-level separation between the untrusted reasoning loop and the server-enforced execution kernel.
+          </p>
+        </div>
+
+        <figure class="academic-figure">
+          <div class="svg-wrap">
+            <svg
+              class="lifecycle-svg"
+              viewBox="0 0 960 320"
+              role="img"
+              aria-labelledby="fig1-svg-title fig1-svg-desc"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <title id="fig1-svg-title">EnterpriseFlow Conceptual Safety Lifecycle</title>
+              <desc id="fig1-svg-desc">
+                Diagram separating the untrusted reasoning layer (top) from five server-enforced stages (bottom): Scoped Read-Only Observation, Evidence-Backed Diagnosis, Risk Gate and Human Approval, CAS-Protected Controlled Execution, and Independent Verification and Rollback.
+              </desc>
+              <defs>
+                <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+                </marker>
+                <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8" />
+                </marker>
+              </defs>
+
+              <!-- Top Zone: Untrusted Reasoning Layer -->
+              <rect x="20" y="16" width="920" height="84" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4" />
+              <text x="38" y="39" class="svg-zone-label">UNTRUSTED REASONING LAYER (SINGLE LLM · NO DIRECT CLUSTER AUTHORITY)</text>
+
+              <rect x="255" y="48" width="450" height="38" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4" />
+              <text x="480" y="72" text-anchor="middle" class="svg-node-title-accent">Iterative Hypothesis Reasoning &amp; Structured Action Proposals</text>
+
+              <!-- Trust Boundary Divider -->
+              <line x1="20" y1="124" x2="940" y2="124" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+              <rect x="372" y="113" width="216" height="22" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+              <text x="480" y="128" text-anchor="middle" class="svg-boundary-tag">SERVER-ENFORCED TRUST BOUNDARY</text>
+
+              <!-- Bottom Zone: Server-Enforced Safety Kernel -->
+              <rect x="20" y="146" width="920" height="156" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+              <text x="38" y="169" class="svg-zone-label">SERVER-ENFORCED SAFETY KERNEL (DETERMINISTIC POLICIES · AUDITABLE STATE)</text>
+
+              <!-- Stage 1 -->
+              <rect x="38" y="188" width="156" height="92" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.2" />
+              <text x="50" y="208" class="svg-step-num">01</text>
+              <text x="116" y="228" text-anchor="middle" class="svg-box-title">Scoped Read-Only</text>
+              <text x="116" y="245" text-anchor="middle" class="svg-box-title">Observation</text>
+              <text x="116" y="266" text-anchor="middle" class="svg-box-sub">Redacted · Bounded</text>
+
+              <!-- Stage 2 -->
+              <rect x="220" y="188" width="156" height="92" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.2" />
+              <text x="232" y="208" class="svg-step-num">02</text>
+              <text x="298" y="228" text-anchor="middle" class="svg-box-title">Evidence-Backed</text>
+              <text x="298" y="245" text-anchor="middle" class="svg-box-title">Diagnosis Gate</text>
+              <text x="298" y="266" text-anchor="middle" class="svg-box-sub">Fail-Closed Grounding</text>
+
+              <!-- Stage 3 -->
+              <rect x="402" y="188" width="156" height="92" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.4" />
+              <text x="414" y="208" class="svg-step-num-amber">03</text>
+              <text x="480" y="228" text-anchor="middle" class="svg-box-title">Risk Policy &amp;</text>
+              <text x="480" y="245" text-anchor="middle" class="svg-box-title">Human Approval</text>
+              <text x="480" y="266" text-anchor="middle" class="svg-box-sub">Exact Target &amp; Diff</text>
+
+              <!-- Stage 4 -->
+              <rect x="584" y="188" width="156" height="92" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3" />
+              <text x="596" y="208" class="svg-step-num-accent">04</text>
+              <text x="662" y="228" text-anchor="middle" class="svg-box-title">CAS-Protected</text>
+              <text x="662" y="245" text-anchor="middle" class="svg-box-title">Controlled Write</text>
+              <text x="662" y="266" text-anchor="middle" class="svg-box-sub">Scoped · Reconcilable</text>
+
+              <!-- Stage 5 -->
+              <rect x="766" y="188" width="156" height="92" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="1.3" />
+              <text x="778" y="208" class="svg-step-num-emerald">05</text>
+              <text x="844" y="228" text-anchor="middle" class="svg-box-title">Independent</text>
+              <text x="844" y="245" text-anchor="middle" class="svg-box-title">Verification</text>
+              <text x="844" y="266" text-anchor="middle" class="svg-box-sub">Separate Verdict &amp; Rollback</text>
+
+              <!-- Horizontal Stage Arrows -->
+              <line x1="194" y1="234" x2="218" y2="234" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-ink)" />
+              <line x1="376" y1="234" x2="400" y2="234" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-ink)" />
+              <line x1="558" y1="234" x2="582" y2="234" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-ink)" />
+              <line x1="740" y1="234" x2="764" y2="234" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-ink)" />
+
+              <!-- Vertical Bidirectional Arrows Across Trust Boundary -->
+              <path d="M 116 188 L 116 140 L 310 140 L 310 88" fill="none" stroke="#1d4ed8" stroke-width="1.2" marker-end="url(#arrow-accent)" />
+              <path d="M 480 86 L 480 185" fill="none" stroke="#1d4ed8" stroke-width="1.2" marker-end="url(#arrow-accent)" />
+              <path d="M 844 188 L 844 140 L 650 140 L 650 88" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-ink)" />
+            </svg>
+          </div>
+          <figcaption class="figure-caption">
+            <strong data-en="Figure 1." data-zh="图 1.">Figure 1.</strong>
+            <span
+              data-en="EnterpriseFlow isolates LLM reasoning behind a server-enforced trust boundary. Read-only observations feed evidence-grounded diagnosis, while every proposed cluster mutation must clear deterministic risk gating, exact operator authorization (in production mode), compare-and-swap execution, and independent post-action verification."
+              data-zh="EnterpriseFlow 将大模型推理层严格隔离在服务端信任边界之外。只读观测支撑证据绑定的根因诊断，而任何集群变更提案都必须依次通过确定性风险门禁、精确操作员审批（生产模式）、并发防漂移受控执行以及独立事后验证。"
+            >
+              EnterpriseFlow isolates LLM reasoning behind a server-enforced trust boundary. Read-only observations feed evidence-grounded diagnosis, while every proposed cluster mutation must clear deterministic risk gating, exact operator authorization (in production mode), compare-and-swap execution, and independent post-action verification.
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Evaluation Results -->
+    <section id="results" class="section section-tinted">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-heading" data-en="SREGym-Lite Evaluation Results" data-zh="SREGym-Lite 评测结果">SREGym-Lite Evaluation Results</h2>
+          <p
+            class="section-lead"
+            data-en="Complete 17-problem × 3-attempt (51-run) cohort evaluated under full deployment profile with a single model and full trace auditability."
+            data-zh="在完整部署配置下使用单一模型完成全量 17 题 × 3 轮（共 51 轮）评测，并提交完整可审计轨迹。"
+          >
+            Complete 17-problem × 3-attempt (51-run) cohort evaluated under full deployment profile with a single model and full trace auditability.
+          </p>
+        </div>
+
+        <div class="notice-banner">
+          <strong data-en="Verification Status:" data-zh="审榜口径说明：">Verification Status:</strong>
+          <span
+            data-en="Results below are produced by the unmodified SREGym Diagnosis Judge and Mitigation Oracle across a complete 51-run cohort, and have been submitted to the SREGym maintainers for official leaderboard verification."
+            data-zh="以下成绩由未修改的 SREGym 官方 Diagnosis Judge 与 Mitigation Oracle 在完整 51 轮队列上真实产出，目前处于向 SREGym 维护团队提交审榜核验阶段，最终榜单口径以官方合入为准。"
+          >
+            Results below are produced by the unmodified SREGym Diagnosis Judge and Mitigation Oracle across a complete 51-run cohort, and have been submitted to the SREGym maintainers for official leaderboard verification.
+          </span>
+        </div>
+
+        <div class="results-layout">
+          <div class="table-card">
+            <h3 class="card-title" data-en="Table 1. Cohort Summary (SREGym-Lite, 17 Problems × 3 Attempts)" data-zh="表 1. SREGym-Lite 全队列汇总（17 题 × 3 轮 = 51 轮）">
+              Table 1. Cohort Summary (SREGym-Lite, 17 Problems × 3 Attempts)
+            </h3>
+            <div class="table-scroll">
+              <table class="booktabs">
+                <thead>
+                  <tr>
+                    <th data-en="Metric" data-zh="评测维度">Metric</th>
+                    <th class="num" data-en="Result" data-zh="实测成绩">Result</th>
+                    <th data-en="Notes" data-zh="补充说明">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-en="Cohort Completeness" data-zh="队列完整度">Cohort Completeness</td>
+                    <td class="num"><strong>51 / 51</strong></td>
+                    <td data-en="17 / 17 problems · 3 attempts each" data-zh="全部 17 题，每题连续 3 轮">17 / 17 problems · 3 attempts each</td>
+                  </tr>
+                  <tr>
+                    <td data-en="Diagnosis Pass Rate" data-zh="诊断通过率 (Diag)">Diagnosis Pass Rate</td>
+                    <td class="num"><strong class="text-emerald">100.00%</strong></td>
+                    <td data-en="51 / 51 PASS · mean score 99.78%" data-zh="51 / 51 通过 · 诊断均分 99.78%">51 / 51 PASS · mean score 99.78%</td>
+                  </tr>
+                  <tr>
+                    <td data-en="Mitigation Pass Rate" data-zh="缓解通过率 (Mit)">Mitigation Pass Rate</td>
+                    <td class="num"><strong class="text-emerald">98.04%</strong></td>
+                    <td data-en="50 / 51 PASS (verified by SREGym Oracle)" data-zh="50 / 51 通过（由 SREGym Oracle 判定）">50 / 51 PASS (verified by SREGym Oracle)</td>
+                  </tr>
+                  <tr>
+                    <td data-en="End-to-End Resolution (E2E)" data-zh="端到端解决率 (E2E)">End-to-End Resolution (E2E)</td>
+                    <td class="num"><strong class="text-accent">98.04%</strong></td>
+                    <td data-en="50 / 51 full D+M pass" data-zh="50 / 51 轮诊断与缓解双通过">50 / 51 full D+M pass</td>
+                  </tr>
+                  <tr>
+                    <td data-en="Mean Time to Diagnose (TTD)" data-zh="平均诊断时间 (TTD)">Mean Time to Diagnose (TTD)</td>
+                    <td class="num">73.97 s</td>
+                    <td data-en="0 capped / timed-out runs" data-zh="0 轮触发超时截断">0 capped / timed-out runs</td>
+                  </tr>
+                  <tr>
+                    <td data-en="Mean Time to Mitigate (TTM)" data-zh="平均缓解时间 (TTM)">Mean Time to Mitigate (TTM)</td>
+                    <td class="num">178.65 s</td>
+                    <td data-en="0 capped / timed-out runs" data-zh="0 轮触发超时截断">0 capped / timed-out runs</td>
+                  </tr>
+                  <tr>
+                    <td data-en="Mean Token Usage" data-zh="单轮平均 Token 消耗">Mean Token Usage</td>
+                    <td class="num">578,863</td>
+                    <td data-en="Total 29.52M tokens · 0 missing records" data-zh="总计 2,952 万 tokens · 零缺失记录">Total 29.52M tokens · 0 missing records</td>
+                  </tr>
+                  <tr>
+                    <td data-en="Backbone Model &amp; Cost" data-zh="基座模型与实测成本">Backbone Model &amp; Cost</td>
+                    <td class="num">deepseek-flash</td>
+                    <td data-en="Single model · 16.88 CNY total (~¥0.33 / ~$0.05 per run)" data-zh="单一模型 · 51 轮总耗 16.88 元（约 ¥0.33 / 轮）">Single model · 16.88 CNY total (~¥0.33 / ~$0.05 per run)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bars-card">
+            <h3 class="card-title" data-en="Performance Breakdown" data-zh="核心通过率与效率特征">Performance Breakdown</h3>
+
+            <div class="bar-list">
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span data-en="Diagnosis (51 / 51)" data-zh="根因诊断 (51 / 51)">Diagnosis (51 / 51)</span>
+                  <span class="bar-num">100.0%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill bar-emerald" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span data-en="Diagnosis Mean Score" data-zh="诊断平均分">Diagnosis Mean Score</span>
+                  <span class="bar-num">99.78%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill bar-emerald" style="width: 99.78%"></div>
+                </div>
+              </div>
+
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span data-en="Mitigation (50 / 51)" data-zh="故障缓解 (50 / 51)">Mitigation (50 / 51)</span>
+                  <span class="bar-num">98.04%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill bar-accent" style="width: 98.04%"></div>
+                </div>
+              </div>
+
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span data-en="End-to-End (50 / 51)" data-zh="端到端闭环 (50 / 51)">End-to-End (50 / 51)</span>
+                  <span class="bar-num">98.04%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill bar-accent" style="width: 98.04%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="efficiency-note">
+              <h4 data-en="Why Single-Model Efficiency Matters" data-zh="为什么“单低成本模型”指标很关键">Why Single-Model Efficiency Matters</h4>
+              <p
+                data-en="EnterpriseFlow does not rely on frontier-price reasoning models, multi-model voting ensembles, or scenario-specific rule tables. Achieving 98.04% E2E at ~$0.05 per incident with deepseek-flash demonstrates that structured evidence grounding and disciplined execution boundaries matter more than raw model spend."
+                data-zh="EnterpriseFlow 不依赖高价旗舰模型、不做多模型投票集成，也不针对单题写硬编码规则。仅靠 deepseek-flash 单模型以约 ¥0.33/轮的成本跑出 98.04% E2E，证明高可靠性来自严谨的证据绑定与受控执行边界，而非靠砸模型成本。"
+              >
+                EnterpriseFlow does not rely on frontier-price reasoning models, multi-model voting ensembles, or scenario-specific rule tables. Achieving 98.04% E2E at ~$0.05 per incident with deepseek-flash demonstrates that structured evidence grounding and disciplined execution boundaries matter more than raw model spend.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Sanitized Walkthrough -->
+    <section id="walkthrough" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-heading" data-en="Interactive Production Walkthrough" data-zh="生产模式交互式排障演示">Interactive Production Walkthrough</h2>
+          <p
+            class="section-lead"
+            data-en="Step through a sanitized human-in-the-loop incident session illustrating transparent reasoning, operator rejection &amp; re-verification, exact approval, and independent status reporting."
+            data-zh="以下是一段脱敏后的生产交互终端回放，展示透明推理过程、操作员驳回与二次复核、精确授权执行以及多维独立状态回报。"
+          >
+            Step through a sanitized human-in-the-loop incident session illustrating transparent reasoning, operator rejection &amp; re-verification, exact approval, and independent status reporting.
+          </p>
+        </div>
+
+        <figure class="walkthrough-frame">
+          <div class="wt-toolbar">
+            <div class="wt-steps" role="tablist" aria-label="Walkthrough steps">
+              <button type="button" class="wt-tab is-active" role="tab" aria-selected="true" data-step="0" data-en="1. Diagnosis" data-zh="1. 证据诊断">1. Diagnosis</button>
+              <button type="button" class="wt-tab" role="tab" aria-selected="false" data-step="1" data-en="2. Risk Gate" data-zh="2. 风险审批卡">2. Risk Gate</button>
+              <button type="button" class="wt-tab" role="tab" aria-selected="false" data-step="2" data-en="3. Reject &amp; Re-Verify" data-zh="3. 驳回与复核">3. Reject &amp; Re-Verify</button>
+              <button type="button" class="wt-tab" role="tab" aria-selected="false" data-step="3" data-en="4. Approve &amp; Execute" data-zh="4. 批准与受控执行">4. Approve &amp; Execute</button>
+              <button type="button" class="wt-tab" role="tab" aria-selected="false" data-step="4" data-en="5. Independent Verdict" data-zh="5. 独立验证与五态">5. Independent Verdict</button>
+            </div>
+            <div class="wt-controls">
+              <button type="button" class="wt-ctrl-btn" id="wt-prev" data-en="Prev" data-zh="上一步">Prev</button>
+              <button type="button" class="wt-ctrl-btn" id="wt-next" data-en="Next" data-zh="下一步">Next</button>
+              <button type="button" class="wt-ctrl-btn wt-play-btn" id="wt-play" data-en="Auto Play" data-zh="自动演示">Auto Play</button>
+            </div>
+          </div>
+
+          <div class="wt-body">
+            <div class="wt-meta-row">
+              <span class="wt-mode-pill">mode=production · approval=operator · read-only discovery + scoped CAS write</span>
+              <span class="wt-step-indicator" id="wt-counter">Step 1 / 5</span>
+            </div>
+            <p class="wt-stage-summary" id="wt-summary"></p>
+            <div class="terminal-window" id="wt-terminal" aria-live="polite"></div>
+          </div>
+
+          <figcaption class="figure-caption">
+            <strong data-en="Figure 2." data-zh="图 2.">Figure 2.</strong>
+            <span
+              data-en="Sanitized interactive CLI session from a silent network-isolation incident. Tool identifiers and internal schemas are abstracted for confidentiality while preserving the exact safety workflow and human-in-the-loop control flow."
+              data-zh="取自一次静默网络策略阻断故障的脱敏生产 CLI 交互记录。为保护闭源细节，工具名与内部协议已做抽象化脱敏，完整保留真实的人机协同安全控制流。"
+            >
+              Sanitized interactive CLI session from a silent network-isolation incident. Tool identifiers and internal schemas are abstracted for confidentiality while preserving the exact safety workflow and human-in-the-loop control flow.
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Benchmark Integrity & Auditability -->
+    <section id="integrity" class="section section-tinted">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-heading" data-en="Benchmark Integrity &amp; Auditability" data-zh="评测纪律与可审计性">Benchmark Integrity &amp; Auditability</h2>
+          <p
+            class="section-lead"
+            data-en="Even as a closed-source system, every benchmark claim is backed by verifiable execution artifacts submitted for external inspection."
+            data-zh="尽管项目当前处于闭源状态，每一项基准成绩均附带完整的外部可核验运行证据包。"
+          >
+            Even as a closed-source system, every benchmark claim is backed by verifiable execution artifacts submitted for external inspection.
+          </p>
+        </div>
+
+        <div class="audit-grid">
+          <div class="audit-item">
+            <h3 data-en="Zero Oracle &amp; Ground-Truth Leakage" data-zh="零答案与 Oracle 泄漏">Zero Oracle &amp; Ground-Truth Leakage</h3>
+            <p
+              data-en="The agent receives only public application metadata and runtime telemetry. Problem identifiers, fault names, injection scripts, and oracle logic are strictly excluded from prompts, tool responses, and checkpoints."
+              data-zh="智能体仅接收公开的应用描述与运行期只读遥测；场景 ID、故障名、注错脚本与 Oracle 逻辑全部与提示词、工具输出和检查点物理隔离。"
+            >
+              The agent receives only public application metadata and runtime telemetry. Problem identifiers, fault names, injection scripts, and oracle logic are strictly excluded from prompts, tool responses, and checkpoints.
+            </p>
+          </div>
+
+          <div class="audit-item">
+            <h3 data-en="Complete 51-Run Trace Package" data-zh="51 轮全量原始轨迹可复核">Complete 51-Run Trace Package</h3>
+            <p
+              data-en="All 51 runs include complete model-exchange traces (22,084 runtime events), exact model-identity attestations, isolation verification receipts, and automated zero-secret-leak scans submitted alongside the official CSV."
+              data-zh="全部 51 轮均保留完整的原始模型交互轨迹（22,084 条运行期事件）、真实模型身份核验、环境隔离验收收据与零密文泄露扫描报告，随结果表一并提交审榜。"
+            >
+              All 51 runs include complete model-exchange traces (22,084 runtime events), exact model-identity attestations, isolation verification receipts, and automated zero-secret-leak scans submitted alongside the official CSV.
+            </p>
+          </div>
+
+          <div class="audit-item">
+            <h3 data-en="Honest Failure Retention" data-zh="失败轮次全量留痕，绝不挑数">Honest Failure Retention</h3>
+            <p
+              data-en="The single failed attempt in the 51-run cohort (1 / 51) is preserved verbatim in the submission bundle with root-cause attribution—no cherry-picking, no post-hoc deletion, and no inflated leaderboard claims."
+              data-zh="51 轮中唯一 1 次失败轮次完整保留在审榜证据包中并附带归因分析，绝不删除失败记录、绝不挑拣成功样本、绝不夸大成绩口径。"
+            >
+              The single failed attempt in the 51-run cohort (1 / 51) is preserved verbatim in the submission bundle with root-cause attribution—no cherry-picking, no post-hoc deletion, and no inflated leaderboard claims.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Project Status & Ongoing Work -->
+    <section class="section">
+      <div class="container narrow">
+        <h2 class="section-heading" data-en="Current Status &amp; Roadmap" data-zh="当前状态与后续方向">Current Status &amp; Roadmap</h2>
+        <p
+          class="prose"
+          data-en="EnterpriseFlow is an independent, closed-source engineering project currently in active development. Beyond reproducible benchmark performance on SREGym-Lite, ongoing work focuses on hardening real-world production capabilities: multi-turn human-in-the-loop CLI workflows, live business-probe verification to eliminate uncertain verdicts, and full physical rollback with iterative re-diagnosis when an initial mitigation does not restore service health."
+          data-zh="EnterpriseFlow 是一个独立研发中的闭源工程项目。在验证 SREGym-Lite 可复现基准能力的同时，当前迭代正聚焦于真实企业生产环境的重型安全闭环：多轮人机协同交互式 CLI、真实业务探针接入（消除验证期不确定状态）、以及当首次修复未能恢复业务时的物理可控回滚与多轮假设重诊断。"
+        >
+          EnterpriseFlow is an independent, closed-source engineering project currently in active development. Beyond reproducible benchmark performance on SREGym-Lite, ongoing work focuses on hardening real-world production capabilities: multi-turn human-in-the-loop CLI workflows, live business-probe verification to eliminate uncertain verdicts, and full physical rollback with iterative re-diagnosis when an initial mitigation does not restore service health.
+        </p>
+        <div class="status-box">
+          <div class="status-row">
+            <span class="status-key" data-en="Availability" data-zh="开放状态">Availability</span>
+            <span class="status-val" data-en="Closed-Source Preview (Core architecture &amp; implementation remain private)" data-zh="闭源预览（核心架构与实现暂不公开）">Closed-Source Preview (Core architecture &amp; implementation remain private)</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key" data-en="Author" data-zh="开发者">Author</span>
+            <span class="status-val"><a href="https://github.com/ICPC-zzz" target="_blank" rel="noopener noreferrer">github.com/ICPC-zzz</a></span>
+          </div>
+          <div class="status-row">
+            <span class="status-key" data-en="Benchmark Reference" data-zh="评测平台">Benchmark Reference</span>
+            <span class="status-val" data-en="SREGym-Lite (17 Kubernetes incident scenarios × 3 runs)" data-zh="SREGym-Lite（17 个 Kubernetes 故障场景 × 3 轮）">SREGym-Lite (17 Kubernetes incident scenarios × 3 runs)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>EnterpriseFlow</strong> ·
+        <span data-en="Independent Closed-Source SRE Agent Project" data-zh="独立研发闭源自治运维智能体项目">Independent Closed-Source SRE Agent Project</span>
+      </p>
+      <p>
+        <a href="https://github.com/ICPC-zzz" target="_blank" rel="noopener noreferrer">GitHub (@ICPC-zzz)</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
