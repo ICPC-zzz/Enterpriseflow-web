@@ -1,5 +1,6 @@
 /* EnterpriseFlow Project Page
- * 1. Continuous Hero Pixel-Fission Banner: Fused E+F <-> EnterpriseFlow
+ * 1. Continuous Hero EF Pixel-Key Animation:
+ *    EF Pixel Key unlocks door -> door vanishes -> splits into E & F -> shatters into EnterpriseFlow
  * 2. Subtle Ambient Telemetry-Flow Canvas Background
  * 3. Bilingual Switcher (EN / 中文) & Interactive Production Walkthrough
  */
@@ -13,7 +14,9 @@
   var currentLang = "en";
 
   /* =========================================================================
-   * 1. LOOPING HERO PIXEL-FISSION BANNER (Fused E+F <-> EnterpriseFlow)
+   * 1. LOOPING HERO EF PIXEL-KEY STAGE
+   *    EF Key unlocks pixel door -> door dissolves -> splits into E & F ->
+   *    shatters & reassembles into EnterpriseFlow
    * ========================================================================= */
   var fissionStageEl = document.getElementById("hero-fission-stage");
   var fissionCanvas = document.getElementById("fission-canvas");
@@ -31,20 +34,80 @@
     }
   }
 
-  (function initHeroPixelFission() {
+  (function initHeroPixelKeyStage() {
     if (!fissionCanvas || !fissionStageEl) return;
     var ctx = fissionCanvas.getContext("2d");
     if (!ctx) return;
 
+    // Exact 29x16 pixel grid sampled from the uploaded EF pixel-key logo:
+    // 'E' = black mirrored key bow (flips horizontally -> upright E)
+    // 'F' = cobalt horizontal key blade & teeth (rotates -90deg -> upright F)
+    var KEY_GRID = [
+      "..EEEEEEEE...................",
+      ".EEEEEEEEEE..................",
+      "EEEEEEEEEEEE.................",
+      "EEEEEEEEEEEE.................",
+      "........EEEE.................",
+      "........EEEE.................",
+      ".....EEEEEEEFFFFFFFFFFFFFFFFF",
+      "....EEEEEEEEFFFFFFFFFFFFFFFFF",
+      "....EEEEEEEEFFFFFFFFFFFFFFFFF",
+      ".....EEEEEEEFFFFFFFFFFFFFFFFF",
+      "........EEEE.......FFF..FFFF.",
+      "........EEEE.......FFF..FFFF.",
+      "EEEEEEEEEEEE.......FFF..FFFF.",
+      "EEEEEEEEEEEE.......FFF..FFFF.",
+      "EEEEEEEEEEE.........F...FFFF.",
+      ".EEEEEEEEE..............FFF.."
+    ];
+    var KEY_COLS = 29;
+    var KEY_ROWS = 16;
+    var E_LOCAL_CX = 5.5;
+    var E_LOCAL_CY = 7.5;
+    var F_LOCAL_CX = 20.0;
+    var F_LOCAL_CY = 10.5;
+
+    var DOOR_W = 16;
+    var DOOR_H = 26;
+
     var cssW = 840;
-    var cssH = 152;
+    var cssH = 184;
     var lastStageW = 0;
     var scene = null;
     var isVisible = true;
-    var cycleMs = 7000;
-    var virtualTime = REDUCED_MOTION ? 3200 : 0; // Start on crisp wordmark if reduced motion
+    var cycleMs = 10200;
+    var virtualTime = REDUCED_MOTION ? 7400 : 0;
     var lastFrameTs = null;
     var resizeTimer = null;
+
+    // Timeline milestones (ms)
+    var T_APPROACH = 850;
+    var T_INSERT = 1200;
+    var T_TURN_END = 1750;
+    var T_OPEN_END = 2550;
+    var T_DISSOLVE_END = 3150;
+    var T_SPLIT_CHARGE = 3450;
+    var T_SPLIT_END = 4300;
+    var T_EF_HOLD_END = 4850;
+    var T_SHATTER_PEAK = 5650;
+    var T_WORD_LOCK = 6600;
+    var T_WORD_HOLD_END = 9350;
+
+    function clamp01(v) {
+      return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeInOutQuart(t) {
+      return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+    }
 
     function sampleOffscreenPixels(width, height, drawFn, gap) {
       var off = document.createElement("canvas");
@@ -66,54 +129,157 @@
       return pts;
     }
 
+    function buildDoorTiles(doorX, doorY, cell) {
+      var tiles = [];
+      for (var r = 0; r < DOOR_H; r++) {
+        for (var c = 0; c < DOOR_W; c++) {
+          var isOuter = r < 2 || c < 2 || c >= DOOR_W - 2;
+          var isBase = r === DOOR_H - 1;
+          var isLed = r === 1 && c >= 6 && c <= 9;
+          if (isOuter || isBase) {
+            var color = "#1e293b";
+            if (isBase) color = "#334155";
+            else if (r === 1 || c === 1 || c === DOOR_W - 2) color = "#334155";
+            tiles.push({
+              c: c,
+              r: r,
+              part: isLed ? "led" : "frame",
+              color: color,
+              vx: (c - DOOR_W * 0.5) * (1.5 + Math.random() * 2.2) * cell * 0.16,
+              vy: (-12 - Math.random() * 26) * (cell / 4.5),
+              delay: Math.random() * 0.35
+            });
+          } else {
+            // Door leaf pixel (inner area: c in [2..13], r in [2..24])
+            var lc = c - 2;
+            var lr = r - 2;
+            var leafW = DOOR_W - 4; // 12
+            var leafH = DOOR_H - 3; // 23
+            var panelColor = "#f1f5f9";
+            var isBorder = lc === 0 || lc === leafW - 1 || lr === 0 || lr === leafH - 1;
+            var isUpperInset = lc >= 2 && lc <= leafW - 3 && lr >= 2 && lr <= 8;
+            var isLowerInset = lc >= 2 && lc <= leafW - 3 && lr >= 14 && lr <= 20;
+            var isInsetRim =
+              (isUpperInset && (lc === 2 || lc === leafW - 3 || lr === 2 || lr === 8)) ||
+              (isLowerInset && (lc === 2 || lc === leafW - 3 || lr === 14 || lr === 20));
+            var isEscutcheon = lc >= 1 && lc <= 3 && lr >= 9 && lr <= 13;
+            var isKeyhole = lc === 2 && (lr === 10 || lr === 11 || lr === 12);
+            var isBolt = lc === 0 && lr >= 10 && lr <= 12;
+
+            if (isKeyhole) {
+              panelColor = "#0f172a";
+            } else if (isEscutcheon) {
+              panelColor = "#475569";
+            } else if (isBolt) {
+              panelColor = "#64748b";
+            } else if (isBorder) {
+              panelColor = "#94a3b8";
+            } else if (isInsetRim) {
+              panelColor = "#cbd5e1";
+            } else if (isUpperInset || isLowerInset) {
+              panelColor = "#e2e8f0";
+            }
+
+            tiles.push({
+              c: c,
+              r: r,
+              lc: lc,
+              lr: lr,
+              part: isKeyhole ? "keyhole" : isBolt ? "bolt" : "leaf",
+              color: panelColor,
+              vx: (1.5 + Math.random() * 4.5) * cell * 0.35,
+              vy: (-10 - Math.random() * 24) * (cell / 4.5),
+              delay: Math.random() * 0.38
+            });
+          }
+        }
+      }
+      return tiles;
+    }
+
     function buildScene(width, height) {
       var gap = width < 480 ? 3 : 4;
       var cx = Math.floor(width / 2);
       var cy = Math.floor(height / 2);
+      var cell = Math.max(3.0, Math.min(5.0, Math.min(width / 96, height / 34)));
+      var tile = Math.max(2.3, cell * 0.84);
 
-      // Fused uppercase E + F monogram welded cleanly along the central vertical spine
-      var monoH = Math.min(96, Math.floor(height * 0.66));
-      var stroke = Math.max(9, Math.floor(monoH * 0.175));
-      var armW = Math.floor(monoH * 0.54);
-      var topY = Math.floor(cy - monoH / 2);
-      var midY = Math.floor(cy - stroke / 2);
-      var botY = topY + monoH - stroke;
-      var seamX = cx - Math.floor(stroke * 0.45);
-      var leftStemX = seamX - armW + stroke;
+      // Door placement: slightly right of center so Key + Door compose symmetrically
+      var doorX = Math.round(cx + 7.5 * cell);
+      var doorY = Math.round(cy - (DOOR_H * 0.5) * cell);
+      var keyholeX = doorX + 4.5 * cell;
+      var keyholeY = cy;
 
-      var sourceE = sampleOffscreenPixels(
-        width,
-        height,
-        function (c) {
-          c.fillStyle = "#0f172a";
-          c.fillRect(leftStemX, topY, stroke, monoH);
-          c.fillRect(leftStemX, topY, armW, stroke);
-          c.fillRect(leftStemX, midY, armW, stroke);
-          c.fillRect(leftStemX, botY, armW - Math.floor(stroke * 0.25), stroke);
-        },
-        gap
-      );
+      // Key center positions across choreography
+      var keyEnterX = Math.max(cx - width * 0.44, doorX - 38 * cell);
+      var keyPoiseX = doorX - 16.5 * cell;
+      var keyInsertX = doorX - 8.5 * cell;
+      var keyCenterX = cx;
 
-      var sourceF = sampleOffscreenPixels(
-        width,
-        height,
-        function (c) {
-          c.fillStyle = "#1d4ed8";
-          c.fillRect(seamX, topY, stroke, monoH);
-          c.fillRect(seamX, topY, armW, stroke);
-          c.fillRect(seamX, midY, Math.floor(armW * 0.84), stroke);
-        },
-        gap
-      );
+      // Upright separated E and F centers (after split & rotate/flip)
+      var uprightECx = cx - 10.5 * cell;
+      var uprightECy = cy;
+      var uprightFCx = cx + 9.5 * cell;
+      var uprightFCy = cy + 0.25 * cell;
 
-      // Target wordmark: "Enterprise" (ink) + "Flow" (cobalt) — auto-fitted to canvas width
-      var fontSize = Math.max(20, Math.min(68, Math.floor(width / 10.6)));
+      // Build key pixel records from exact 29x16 grid
+      var keyE = [];
+      var keyF = [];
+      var bluePalette = ["#2267ea", "#1f5fe0", "#2970f2", "#1d58d8"];
+
+      for (var r = 0; r < KEY_ROWS; r++) {
+        var rowStr = KEY_GRID[r];
+        for (var c = 0; c < KEY_COLS; c++) {
+          var ch = rowStr.charAt(c);
+          if (ch === "E") {
+            var edx = c - E_LOCAL_CX;
+            var edy = r - E_LOCAL_CY;
+            // Upright E = horizontally flipped around E_LOCAL_CX
+            var upEx = uprightECx + -edx * cell;
+            var upEy = uprightECy + edy * cell;
+            keyE.push({
+              c: c,
+              r: r,
+              dx: edx,
+              dy: edy,
+              kx: (c - 14.5) * cell,
+              ky: (r - 7.5) * cell,
+              upX: upEx,
+              upY: upEy,
+              color: "#0f172a",
+              jitter: (c * 13 + r * 7) % 17
+            });
+          } else if (ch === "F") {
+            var fdx = c - F_LOCAL_CX;
+            var fdy = r - F_LOCAL_CY;
+            // Upright F = rotated -90deg CCW around F_LOCAL_CX, F_LOCAL_CY:
+            // x' = +fdy, y' = -fdx
+            var upFx = uprightFCx + fdy * cell;
+            var upFy = uprightFCy + -fdx * cell;
+            keyF.push({
+              c: c,
+              r: r,
+              dx: fdx,
+              dy: fdy,
+              kx: (c - 14.5) * cell,
+              ky: (r - 7.5) * cell,
+              upX: upFx,
+              upY: upFy,
+              color: bluePalette[(c * 3 + r * 5) % bluePalette.length],
+              jitter: (c * 11 + r * 9) % 19
+            });
+          }
+        }
+      }
+
+      // Target wordmark: "Enterprise" (ink) + "Flow" (logo royal blue)
+      var fontSize = Math.max(20, Math.min(70, Math.floor(width / 10.4)));
       var mc = document.createElement("canvas").getContext("2d");
       var fontSpec = "800 " + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       mc.font = fontSpec;
       var wEnt = mc.measureText("Enterprise").width;
       var wFlow = mc.measureText("Flow").width;
-      var maxTextW = Math.max(180, width - 20);
+      var maxTextW = Math.max(180, width - 24);
       if (wEnt + wFlow > maxTextW) {
         fontSize = Math.max(18, Math.floor(fontSize * (maxTextW / (wEnt + wFlow))));
         fontSpec = "800 " + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -141,73 +307,474 @@
         function (c) {
           c.font = fontSpec;
           c.textBaseline = "middle";
-          c.fillStyle = "#1d4ed8";
+          c.fillStyle = "#2267ea";
           c.fillText("Flow", startX + wEnt, cy);
         },
         gap
       );
 
-      var particles = [];
-      var pixelSize = Math.max(2.5, gap - 0.6);
+      var wordPixelSize = Math.max(2.5, gap - 0.6);
+      var shards = [];
 
-      function pairGroup(sources, targets, colorHex, biasX) {
-        if (!sources.length || !targets.length) return;
+      function pairShards(srcPixels, targets, colorHex, biasX, groupCx) {
+        if (!srcPixels.length || !targets.length) return;
         for (var i = 0; i < targets.length; i++) {
-          var s = sources[i % sources.length];
-          var t = targets[i];
-          var angle = Math.atan2(s.y - cy, s.x - cx) + (Math.random() - 0.5) * 1.4;
-          var burstDist = 26 + Math.random() * Math.min(115, width * 0.16);
-          var midX = s.x + Math.cos(angle) * burstDist + biasX * (14 + Math.random() * 24);
-          var midY = s.y + Math.sin(angle) * burstDist + (Math.random() - 0.5) * 32;
-          // Gentle collapse waypoint for smooth return to E+F
-          var retAngle = Math.atan2(t.y - cy, t.x - cx) + (Math.random() - 0.5) * 0.9;
-          var retDist = 18 + Math.random() * 44;
-          particles.push({
-            sx: s.x,
-            sy: s.y,
-            mx: midX,
-            my: midY,
-            rx: (t.x + s.x) * 0.5 + Math.cos(retAngle) * retDist,
-            ry: (t.y + s.y) * 0.5 + Math.sin(retAngle) * retDist * 0.6,
-            tx: t.x,
-            ty: t.y,
-            size: pixelSize,
+          var src = srcPixels[i % srcPixels.length];
+          var tgt = targets[i];
+          var sx = src.upX;
+          var sy = src.upY;
+          var ang = Math.atan2(sy - cy, sx - groupCx) + (Math.random() - 0.5) * 1.35;
+          var burstDist = 28 + Math.random() * Math.min(130, width * 0.17);
+          var mx = sx + Math.cos(ang) * burstDist + biasX * (16 + Math.random() * 28);
+          var my = sy + Math.sin(ang) * burstDist * 0.82 + (Math.random() - 0.5) * 34;
+          shards.push({
+            sx: sx,
+            sy: sy,
+            mx: mx,
+            my: my,
+            tx: tgt.x,
+            ty: tgt.y,
+            dxFade: (Math.random() - 0.5) * 24,
+            dyFade: -8 - Math.random() * 22,
             color: colorHex,
-            jitter: Math.random() * Math.PI * 2,
-            delay: Math.random() * 0.14,
-            spark: false
+            delay: Math.random() * 0.16,
+            jitter: Math.random() * Math.PI * 2
           });
         }
       }
 
-      pairGroup(sourceE, targetE, "#0f172a", -1);
-      pairGroup(sourceF, targetF, "#1d4ed8", 1);
+      pairShards(keyE, targetE, "#0f172a", -1, uprightECx);
+      pairShards(keyF, targetF, "#2267ea", 1, uprightFCx);
 
-      // Emerald & bright cobalt fission sparks along the E+F seam
-      for (var sp = 0; sp < 34; sp++) {
-        var sy = topY + Math.random() * monoH;
-        var sx = seamX + (Math.random() - 0.5) * stroke * 1.1;
-        var a = Math.random() * Math.PI * 2;
-        var dist = 42 + Math.random() * 110;
-        particles.push({
-          sx: sx,
-          sy: sy,
-          tx: sx + Math.cos(a) * dist,
-          ty: sy + Math.sin(a) * dist * 0.72,
-          size: pixelSize * 0.88,
-          color: sp % 3 === 0 ? "#047857" : "#3b82f6",
-          jitter: Math.random() * Math.PI * 2,
-          delay: Math.random() * 0.08,
-          spark: true
+      // Spark bursts: (1) keyhole unlock sparks, (2) E|F seam split sparks, (3) shatter sparks
+      var unlockSparks = [];
+      for (var u = 0; u < 24; u++) {
+        var ua = Math.random() * Math.PI * 2;
+        var ud = 16 + Math.random() * (cell * 11);
+        unlockSparks.push({
+          x0: keyholeX,
+          y0: keyholeY,
+          x1: keyholeX + Math.cos(ua) * ud,
+          y1: keyholeY + Math.sin(ua) * ud,
+          color: u % 2 === 0 ? "#10b981" : "#2267ea",
+          size: tile * (0.65 + Math.random() * 0.35),
+          delay: Math.random() * 0.12
+        });
+      }
+
+      var seamX = keyCenterX - 2.5 * cell;
+      var splitSparks = [];
+      for (var s = 0; s < 22; s++) {
+        var sy0 = cy + (Math.random() - 0.5) * (6 * cell);
+        var sa = (Math.random() < 0.5 ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 1.1;
+        var sd = 18 + Math.random() * (cell * 10);
+        splitSparks.push({
+          x0: seamX + (Math.random() - 0.5) * cell,
+          y0: sy0,
+          x1: seamX + Math.cos(sa) * sd,
+          y1: sy0 + Math.sin(sa) * sd,
+          color: s % 3 === 0 ? "#10b981" : "#3b82f6",
+          size: tile * 0.72,
+          delay: Math.random() * 0.12
+        });
+      }
+
+      var shatterSparks = [];
+      for (var k = 0; k < 34; k++) {
+        var fromE = k % 2 === 0;
+        var bx = (fromE ? uprightECx : uprightFCx) + (Math.random() - 0.5) * (10 * cell);
+        var by = cy + (Math.random() - 0.5) * (14 * cell);
+        var ka = Math.random() * Math.PI * 2;
+        var kd = 36 + Math.random() * Math.min(120, width * 0.15);
+        shatterSparks.push({
+          x0: bx,
+          y0: by,
+          x1: bx + Math.cos(ka) * kd,
+          y1: by + Math.sin(ka) * kd * 0.75,
+          color: k % 3 === 0 ? "#059669" : "#2267ea",
+          size: wordPixelSize * 0.9,
+          delay: Math.random() * 0.1
         });
       }
 
       return {
-        particles: particles,
-        seamX: seamX + stroke * 0.5,
-        topY: topY,
-        monoH: monoH
+        cx: cx,
+        cy: cy,
+        cell: cell,
+        tile: tile,
+        wordPixelSize: wordPixelSize,
+        doorX: doorX,
+        doorY: doorY,
+        keyholeX: keyholeX,
+        keyholeY: keyholeY,
+        keyEnterX: keyEnterX,
+        keyPoiseX: keyPoiseX,
+        keyInsertX: keyInsertX,
+        keyCenterX: keyCenterX,
+        uprightECx: uprightECx,
+        uprightECy: uprightECy,
+        uprightFCx: uprightFCx,
+        uprightFCy: uprightFCy,
+        seamX: seamX,
+        keyE: keyE,
+        keyF: keyF,
+        doorTiles: buildDoorTiles(doorX, doorY, cell),
+        shards: shards,
+        unlockSparks: unlockSparks,
+        splitSparks: splitSparks,
+        shatterSparks: shatterSparks
       };
+    }
+
+    function drawSparks(list, u) {
+      if (u <= 0 || u >= 1) return;
+      for (var i = 0; i < list.length; i++) {
+        var sp = list[i];
+        var lu = clamp01((u - sp.delay) / Math.max(0.2, 1 - sp.delay));
+        if (lu <= 0 || lu >= 1) continue;
+        var e = easeOutCubic(lu);
+        var x = sp.x0 + (sp.x1 - sp.x0) * e;
+        var y = sp.y0 + (sp.y1 - sp.y0) * e;
+        var sz = sp.size * (1 - lu * 0.45);
+        ctx.globalAlpha = Math.max(0, 1 - lu);
+        ctx.fillStyle = sp.color;
+        ctx.fillRect(Math.round(x - sz * 0.5), Math.round(y - sz * 0.5), sz, sz);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawDoor(sc, openRatio, unlocked, dissolveU, fadeInAlpha) {
+      var cell = sc.cell;
+      var tile = sc.tile;
+      var doorX = sc.doorX;
+      var doorY = sc.doorY;
+      var innerX = doorX + 2 * cell;
+      var innerY = doorY + 2 * cell;
+      var innerW = (DOOR_W - 4) * cell;
+      var innerH = (DOOR_H - 3) * cell;
+      var hingeX = innerX + innerW;
+      var baseAlpha = fadeInAlpha * (1 - dissolveU);
+
+      // Luminous portal revealed behind opening door leaf
+      if (openRatio > 0.02 && baseAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, openRatio * 1.15) * baseAlpha;
+        var portalGrad = ctx.createLinearGradient(innerX, innerY, innerX + innerW, innerY + innerH);
+        portalGrad.addColorStop(0, "rgba(34, 103, 234, 0.24)");
+        portalGrad.addColorStop(0.55, "rgba(16, 185, 129, 0.22)");
+        portalGrad.addColorStop(1, "rgba(255, 255, 255, 0.92)");
+        ctx.fillStyle = portalGrad;
+        ctx.fillRect(innerX, innerY, innerW, innerH);
+
+        // Crisp pixel light rays streaming leftward through the open doorway
+        var rayCount = 4;
+        for (var ry = 0; ry < rayCount; ry++) {
+          var rayY = innerY + (ry + 0.65) * (innerH / rayCount);
+          var rayLen = (5 + (ry % 2) * 3) * cell * openRatio;
+          var rGrad = ctx.createLinearGradient(innerX + innerW * 0.3, rayY, innerX - rayLen, rayY);
+          rGrad.addColorStop(0, "rgba(16, 185, 129, 0.26)");
+          rGrad.addColorStop(1, "rgba(34, 103, 234, 0)");
+          ctx.fillStyle = rGrad;
+          ctx.fillRect(innerX - rayLen, rayY - cell * 0.7, rayLen + innerW * 0.4, cell * 1.4);
+        }
+        ctx.restore();
+      }
+
+      // Leaf swings around right inner hinge: cos(0..78deg)
+      var openAngle = openRatio * 1.36;
+      var leafScaleX = Math.max(0.14, Math.cos(openAngle));
+      var doorTiles = sc.doorTiles;
+
+      for (var i = 0; i < doorTiles.length; i++) {
+        var dt = doorTiles[i];
+        var dLocal = dissolveU > 0 ? clamp01((dissolveU - dt.delay) / Math.max(0.2, 1 - dt.delay)) : 0;
+        var alpha = fadeInAlpha * (1 - dLocal);
+        if (alpha <= 0.01) continue;
+
+        var px, py, tw;
+        if (dt.part === "frame" || dt.part === "led") {
+          px = doorX + dt.c * cell;
+          py = doorY + dt.r * cell;
+          tw = tile;
+        } else {
+          // Retract bolt slightly when unlocked
+          var boltShift = dt.part === "bolt" && unlocked ? cell * 0.7 : 0;
+          var localOffsetFromHinge = (DOOR_W - 4 - dt.lc) * cell - boltShift;
+          px = hingeX - localOffsetFromHinge * leafScaleX;
+          py = doorY + dt.r * cell;
+          tw = Math.max(1.5, tile * leafScaleX);
+        }
+
+        if (dLocal > 0) {
+          var de = easeOutCubic(dLocal);
+          px += dt.vx * de * 3.2;
+          py += dt.vy * de;
+        }
+
+        var fill = dt.color;
+        if (dt.part === "led") {
+          fill = unlocked ? "#10b981" : "#f59e0b";
+        } else if (dt.part === "leaf" && openRatio > 0.15 && dt.color === "#f1f5f9") {
+          fill = "#e2e8f0";
+        }
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fill;
+        ctx.fillRect(px, py, tw, tile);
+      }
+
+      // Soft emerald halo on lintel LED right after unlock
+      if (unlocked && baseAlpha > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = 0.25 * baseAlpha;
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(doorX + 5.5 * cell, doorY + 0.5 * cell, 5 * cell, 2 * cell);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawAssembledKey(sc, keyCx, keyCy, scaleY, clipRightX, alpha, vibAmp, elapsed) {
+      var tile = sc.tile;
+      var sy = Math.max(0.22, scaleY);
+      var tileH = Math.max(1.8, tile * sy);
+
+      function renderSet(list, isE) {
+        for (var i = 0; i < list.length; i++) {
+          var p = list[i];
+          var vx = vibAmp > 0 ? Math.sin(elapsed * 0.08 + p.jitter) * vibAmp : 0;
+          var vy = vibAmp > 0 ? Math.cos(elapsed * 0.07 + p.jitter) * vibAmp : 0;
+          var wx = keyCx + p.kx + vx;
+          var wy = keyCy + p.ky * sy + vy;
+          if (clipRightX !== null && wx > clipRightX) continue;
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = isE && sy < 0.55 ? "#1e293b" : p.color;
+          ctx.fillRect(wx - tile * 0.5, wy - tileH * 0.5, tile, tileH);
+        }
+      }
+
+      renderSet(sc.keyE, true);
+      renderSet(sc.keyF, false);
+      ctx.globalAlpha = 1;
+    }
+
+    function drawSplitEF(sc, splitU, vibAmp, elapsed) {
+      var cell = sc.cell;
+      var tile = sc.tile;
+      var e = easeInOutCubic(splitU);
+
+      // Black E: slides left & performs clean horizontal flip (mirrored -> upright E)
+      var eStartX = sc.keyCenterX + (E_LOCAL_CX - 14.5) * cell;
+      var eStartY = sc.cy + (E_LOCAL_CY - 7.5) * cell;
+      var curECx = eStartX + (sc.uprightECx - eStartX) * e;
+      var curECy = eStartY + (sc.uprightECy - eStartY) * e;
+      var flipCos = Math.cos(e * Math.PI); // +1 (key bow) -> -1 (upright E)
+      var tileW = Math.max(1.5, tile * Math.max(0.24, Math.abs(flipCos)));
+
+      for (var i = 0; i < sc.keyE.length; i++) {
+        var pe = sc.keyE[i];
+        var vx = vibAmp > 0 ? Math.sin(elapsed * 0.09 + pe.jitter) * vibAmp : 0;
+        var vy = vibAmp > 0 ? Math.cos(elapsed * 0.08 + pe.jitter) * vibAmp : 0;
+        var wx = curECx + pe.dx * cell * flipCos + vx;
+        var wy = curECy + pe.dy * cell + vy;
+        ctx.fillStyle = Math.abs(flipCos) < 0.35 ? "#334155" : pe.color;
+        ctx.fillRect(wx - tileW * 0.5, wy - tile * 0.5, tileW, tile);
+      }
+
+      // Blue F: slides right & rotates -90deg CCW (horizontal blade -> upright F)
+      var fStartX = sc.keyCenterX + (F_LOCAL_CX - 14.5) * cell;
+      var fStartY = sc.cy + (F_LOCAL_CY - 7.5) * cell;
+      var curFCx = fStartX + (sc.uprightFCx - fStartX) * e;
+      var curFCy = fStartY + (sc.uprightFCy - fStartY) * e;
+      var theta = -e * (Math.PI * 0.5);
+      var cosT = Math.cos(theta);
+      var sinT = Math.sin(theta);
+
+      for (var j = 0; j < sc.keyF.length; j++) {
+        var pf = sc.keyF[j];
+        var vx2 = vibAmp > 0 ? Math.sin(elapsed * 0.09 + pf.jitter) * vibAmp : 0;
+        var vy2 = vibAmp > 0 ? Math.cos(elapsed * 0.08 + pf.jitter) * vibAmp : 0;
+        var rx = (pf.dx * cosT - pf.dy * sinT) * cell;
+        var ry = (pf.dx * sinT + pf.dy * cosT) * cell;
+        var wx2 = curFCx + rx + vx2;
+        var wy2 = curFCy + ry + vy2;
+        ctx.fillStyle = pf.color;
+        ctx.fillRect(wx2 - tile * 0.5, wy2 - tile * 0.5, tile, tile);
+      }
+    }
+
+    function renderAt(t) {
+      if (!scene) return;
+      var sc = scene;
+      var elapsed = ((t % cycleMs) + cycleMs) % cycleMs;
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      // Phase 1: Key glides in & unlocks door (0 .. T_OPEN_END)
+      if (elapsed < T_DISSOLVE_END) {
+        var unlocked = elapsed >= T_INSERT + (T_TURN_END - T_INSERT) * 0.5;
+        var openRatio =
+          elapsed < T_TURN_END
+            ? 0
+            : elapsed < T_OPEN_END
+              ? easeInOutCubic((elapsed - T_TURN_END) / (T_OPEN_END - T_TURN_END))
+              : 1;
+        var dissolveU =
+          elapsed < T_OPEN_END
+            ? 0
+            : clamp01((elapsed - T_OPEN_END) / (T_DISSOLVE_END - T_OPEN_END));
+
+        drawDoor(sc, openRatio, unlocked, dissolveU, 1);
+
+        var keyX = sc.keyCenterX;
+        var keyAlpha = 1;
+        var keyScaleY = 1;
+        var clipX = null;
+
+        if (elapsed < T_APPROACH) {
+          var appU = clamp01(elapsed / T_APPROACH);
+          keyX = sc.keyEnterX + (sc.keyPoiseX - sc.keyEnterX) * easeOutCubic(appU);
+          keyAlpha = clamp01(elapsed / 220);
+        } else if (elapsed < T_INSERT) {
+          var insU = easeInOutCubic((elapsed - T_APPROACH) / (T_INSERT - T_APPROACH));
+          keyX = sc.keyPoiseX + (sc.keyInsertX - sc.keyPoiseX) * insU;
+          clipX = sc.keyholeX + sc.cell * 0.3;
+        } else if (elapsed < T_TURN_END) {
+          keyX = sc.keyInsertX;
+          clipX = sc.keyholeX + sc.cell * 0.3;
+          var turnU = clamp01((elapsed - T_INSERT) / (T_TURN_END - T_INSERT));
+          keyScaleY = 0.24 + 0.76 * Math.abs(Math.cos(turnU * Math.PI));
+        } else if (elapsed < T_OPEN_END) {
+          // Pull key cleanly back out of the lock as the door swings open
+          var pullU = easeInOutCubic((elapsed - T_TURN_END) / (T_OPEN_END - T_TURN_END));
+          keyX = sc.keyInsertX + (sc.keyPoiseX - sc.keyInsertX) * pullU;
+          if (pullU < 0.45 && openRatio < 0.25) {
+            clipX = sc.keyholeX + sc.cell * 0.3;
+          }
+        } else {
+          // As the open door dissolves away, EF key glides gracefully to stage center
+          var centerU = easeInOutCubic((elapsed - T_OPEN_END) / (T_DISSOLVE_END - T_OPEN_END));
+          keyX = sc.keyPoiseX + (sc.keyCenterX - sc.keyPoiseX) * centerU;
+        }
+
+        drawAssembledKey(sc, keyX, sc.cy, keyScaleY, clipX, keyAlpha, 0, elapsed);
+
+        // Keyhole unlock spark burst
+        var unlockClickT = T_INSERT + (T_TURN_END - T_INSERT) * 0.5;
+        if (elapsed >= unlockClickT && elapsed < unlockClickT + 720) {
+          drawSparks(sc.unlockSparks, (elapsed - unlockClickT) / 720);
+        }
+        return;
+      }
+
+      // Phase 2: Seam charge on centered EF key (T_DISSOLVE_END .. T_SPLIT_CHARGE)
+      if (elapsed < T_SPLIT_CHARGE) {
+        var chU = clamp01((elapsed - T_DISSOLVE_END) / (T_SPLIT_CHARGE - T_DISSOLVE_END));
+        drawAssembledKey(sc, sc.keyCenterX, sc.cy, 1, null, 1, chU * 1.8, elapsed);
+
+        // Vertical seam energy flash between E and F
+        ctx.save();
+        ctx.strokeStyle = "rgba(34, 103, 234, " + (chU * 0.65).toFixed(3) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sc.seamX, sc.cy - 9 * sc.cell);
+        ctx.lineTo(sc.seamX, sc.cy + 9 * sc.cell);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // Phase 3: Key splits into upright E and F (T_SPLIT_CHARGE .. T_EF_HOLD_END)
+      if (elapsed < T_EF_HOLD_END) {
+        var splitU =
+          elapsed < T_SPLIT_END
+            ? clamp01((elapsed - T_SPLIT_CHARGE) / (T_SPLIT_END - T_SPLIT_CHARGE))
+            : 1;
+        var preShatterVib =
+          elapsed > T_EF_HOLD_END - 210
+            ? clamp01((elapsed - (T_EF_HOLD_END - 210)) / 210) * 2.1
+            : 0;
+        drawSplitEF(sc, splitU, preShatterVib, elapsed);
+
+        if (elapsed < T_SPLIT_CHARGE + 680) {
+          drawSparks(sc.splitSparks, (elapsed - T_SPLIT_CHARGE) / 680);
+        }
+        return;
+      }
+
+      // Phase 4: Shatter E & F -> Magnetic Reassembly -> EnterpriseFlow -> Seamless Loop
+      var shards = sc.shards;
+      for (var i = 0; i < shards.length; i++) {
+        var p = shards[i];
+        var x = p.tx;
+        var y = p.ty;
+        var sz = sc.wordPixelSize;
+        var alpha = 1;
+
+        if (elapsed < T_SHATTER_PEAK) {
+          var bStart = T_EF_HOLD_END + p.delay * 160;
+          var bSpan = Math.max(180, T_SHATTER_PEAK - bStart);
+          var bU = clamp01((elapsed - bStart) / bSpan);
+          var bE = easeOutCubic(bU);
+          x = p.sx + (p.mx - p.sx) * bE;
+          y = p.sy + (p.my - p.sy) * bE;
+          if (bU > 0.05 && bU < 0.94) {
+            x = Math.round(x / 2) * 2;
+            y = Math.round(y / 2) * 2;
+          }
+          sz = sc.tile + (sc.wordPixelSize - sc.tile) * bE;
+          sz = sz * (1 + Math.sin(bU * Math.PI) * 0.22);
+        } else if (elapsed < T_WORD_LOCK) {
+          var fStart = T_SHATTER_PEAK + p.delay * 140;
+          var fSpan = Math.max(220, T_WORD_LOCK - fStart);
+          var fU = clamp01((elapsed - fStart) / fSpan);
+          var fE = easeInOutQuart(fU);
+          x = p.mx + (p.tx - p.mx) * fE;
+          y = p.my + (p.ty - p.my) * fE;
+          if (fU > 0.06 && fU < 0.88) {
+            x = Math.round(x / 2) * 2;
+            y = Math.round(y / 2) * 2;
+          }
+        } else if (elapsed < T_WORD_HOLD_END) {
+          x = p.tx;
+          y = p.ty;
+        } else {
+          // Graceful pixel mist fade-out before next cycle
+          var fadeU = clamp01((elapsed - T_WORD_HOLD_END) / 520);
+          var fadeE = easeOutCubic(fadeU);
+          x = p.tx + p.dxFade * fadeE;
+          y = p.ty + p.dyFade * fadeE;
+          alpha = Math.max(0, 1 - fadeU);
+        }
+
+        if (alpha <= 0.01) continue;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(x, y, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+
+      // Shatter fission sparks right after E & F break apart
+      if (elapsed >= T_EF_HOLD_END && elapsed < T_EF_HOLD_END + 820) {
+        drawSparks(sc.shatterSparks, (elapsed - T_EF_HOLD_END) / 820);
+      }
+
+      // Subtle verification sheen sweep across EnterpriseFlow right after lock-in
+      if (elapsed >= T_WORD_LOCK && elapsed < T_WORD_LOCK + 580) {
+        var gU = (elapsed - T_WORD_LOCK) / 580;
+        var gx = cssW * (0.08 + gU * 0.84);
+        var grad = ctx.createLinearGradient(gx - 38, 0, gx + 38, 0);
+        grad.addColorStop(0, "rgba(255,255,255,0)");
+        grad.addColorStop(0.5, "rgba(255,255,255,0.52)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(gx - 38, 0, 76, cssH);
+      }
+
+      // Materialize fresh closed pixel door cleanly at tail of cycle for seamless loop
+      if (elapsed >= T_WORD_HOLD_END + 260) {
+        var doorIn = clamp01((elapsed - (T_WORD_HOLD_END + 260)) / (cycleMs - (T_WORD_HOLD_END + 260)));
+        drawDoor(sc, 0, false, 0, easeOutCubic(doorIn));
+      }
     }
 
     function resizeCanvas(force) {
@@ -220,7 +787,7 @@
       }
       lastStageW = nextW;
       cssW = nextW;
-      cssH = cssW < 520 ? 102 : 152;
+      cssH = cssW < 520 ? 126 : 184;
       fissionCanvas.style.width = cssW + "px";
       fissionCanvas.style.height = cssH + "px";
       fissionCanvas.width = Math.floor(cssW * dpr);
@@ -228,132 +795,6 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       scene = buildScene(cssW, cssH);
       renderAt(virtualTime);
-    }
-
-    function easeOutCubic(t) {
-      return 1 - Math.pow(1 - t, 3);
-    }
-
-    function easeInOutQuart(t) {
-      return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
-    }
-
-    /* Timeline for one seamless 7.0s loop:
-     *   0.00 - 1.05s : Hold fused E+F monogram (micro-charge pulse at 0.75-1.05s)
-     *   1.05 - 1.78s : Pixel fission scatter burst
-     *   1.78 - 2.68s : Magnetic reassembly into EnterpriseFlow
-     *   2.68 - 5.45s : Calm readable hold on EnterpriseFlow + subtle sheen sweep
-     *   5.45 - 6.45s : Graceful pixel reconvergence back into fused E+F
-     *   6.45 - 7.00s : Brief settle on fused E+F before next cycle
-     */
-    var T_HOLD = 1050;
-    var T_BURST = 1780;
-    var T_FORM = 2680;
-    var T_WORD_END = 5450;
-    var T_REFORM = 6450;
-
-    function renderAt(t) {
-      if (!scene) return;
-      var elapsed = ((t % cycleMs) + cycleMs) % cycleMs;
-      var particles = scene.particles;
-      ctx.clearRect(0, 0, cssW, cssH);
-
-      // Subtle vertical seam charge pulse right at the fission trigger
-      if (elapsed > T_HOLD - 260 && elapsed < T_HOLD + 240) {
-        var energy = 1 - Math.abs(elapsed - T_HOLD) / 260;
-        ctx.save();
-        ctx.strokeStyle = "rgba(29, 78, 216, " + (energy * 0.45).toFixed(3) + ")";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(scene.seamX, scene.topY - 8);
-        ctx.lineTo(scene.seamX, scene.topY + scene.monoH + 8);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      for (var i = 0; i < particles.length; i++) {
-        var p = particles[i];
-        var x = p.sx;
-        var y = p.sy;
-        var alpha = 1;
-        var sz = p.size;
-
-        if (p.spark) {
-          if (elapsed < T_HOLD || elapsed > T_HOLD + 860) continue;
-          var spU = Math.min(1, (elapsed - T_HOLD) / 860);
-          var spE = easeOutCubic(spU);
-          x = p.sx + (p.tx - p.sx) * spE;
-          y = p.sy + (p.ty - p.sy) * spE;
-          alpha = Math.max(0, 1 - spU);
-          sz = p.size * (1 - spU * 0.4);
-        } else if (elapsed < T_HOLD) {
-          var charge = Math.max(0, (elapsed - (T_HOLD - 280)) / 280);
-          var vib = charge * 2.0;
-          x = p.sx + Math.sin(elapsed * 0.08 + p.jitter) * vib;
-          y = p.sy + Math.cos(elapsed * 0.07 + p.jitter) * vib;
-        } else if (elapsed < T_BURST) {
-          var bStart = T_HOLD + p.delay * 180;
-          var bSpan = Math.max(180, T_BURST - bStart);
-          var bU = Math.max(0, Math.min(1, (elapsed - bStart) / bSpan));
-          var bE = easeOutCubic(bU);
-          x = p.sx + (p.mx - p.sx) * bE;
-          y = p.sy + (p.my - p.sy) * bE;
-          if (bU > 0.05 && bU < 0.94) {
-            x = Math.round(x / 2) * 2;
-            y = Math.round(y / 2) * 2;
-          }
-          sz = p.size * (1 + Math.sin(bU * Math.PI) * 0.25);
-        } else if (elapsed < T_FORM) {
-          var fStart = T_BURST + p.delay * 140;
-          var fSpan = Math.max(220, T_FORM - fStart);
-          var fU = Math.max(0, Math.min(1, (elapsed - fStart) / fSpan));
-          var fE = easeInOutQuart(fU);
-          x = p.mx + (p.tx - p.mx) * fE;
-          y = p.my + (p.ty - p.my) * fE;
-          if (fU > 0.06 && fU < 0.86) {
-            x = Math.round(x / 2) * 2;
-            y = Math.round(y / 2) * 2;
-          }
-        } else if (elapsed < T_WORD_END) {
-          x = p.tx;
-          y = p.ty;
-        } else if (elapsed < T_REFORM) {
-          // Quadratic Bezier pixel reconvergence from EnterpriseFlow back to fused E+F
-          var rStart = T_WORD_END + p.delay * 160;
-          var rSpan = Math.max(260, T_REFORM - rStart);
-          var rU = Math.max(0, Math.min(1, (elapsed - rStart) / rSpan));
-          var rE = easeInOutQuart(rU);
-          var inv = 1 - rE;
-          x = inv * inv * p.tx + 2 * inv * rE * p.rx + rE * rE * p.sx;
-          y = inv * inv * p.ty + 2 * inv * rE * p.ry + rE * rE * p.sy;
-          if (rU > 0.08 && rU < 0.9) {
-            x = Math.round(x / 2) * 2;
-            y = Math.round(y / 2) * 2;
-          }
-        } else {
-          x = p.sx;
-          y = p.sy;
-        }
-
-        if (alpha <= 0.01) continue;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.color;
-        ctx.fillRect(x, y, sz, sz);
-      }
-
-      ctx.globalAlpha = 1;
-
-      // Subtle verification sheen sweep across EnterpriseFlow right after lock-in
-      if (elapsed >= T_FORM && elapsed < T_FORM + 560) {
-        var gU = (elapsed - T_FORM) / 560;
-        var gx = cssW * (0.08 + gU * 0.84);
-        var grad = ctx.createLinearGradient(gx - 38, 0, gx + 38, 0);
-        grad.addColorStop(0, "rgba(255,255,255,0)");
-        grad.addColorStop(0.5, "rgba(255,255,255,0.52)");
-        grad.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(gx - 38, 0, 76, cssH);
-      }
     }
 
     function tick(now) {

@@ -1,6 +1,7 @@
 /* EnterpriseFlow — Clean Academic Project Page Stylesheet
- * Zero external font/CDN dependencies; vertical flow-tree logo,
- * looping Hero E+F pixel-fission wordmark, and subtle ambient telemetry flow.
+ * Zero external font/CDN dependencies; EF pixel-key logo,
+ * looping Hero EF pixel-key door-unlock -> split E & F -> EnterpriseFlow stage,
+ * and subtle ambient telemetry flow.
  */
 
 :root {
@@ -128,7 +129,10 @@ a:hover {
 
 .brand-logo {
   display: block;
+  width: 48px;
+  height: 26px;
   flex-shrink: 0;
+  image-rendering: pixelated;
   transition: transform 0.2s ease;
 }
 
@@ -206,7 +210,7 @@ a:hover {
   color: var(--accent);
 }
 
-/* Looping Pixel-Fission Hero Stage */
+/* Looping EF Pixel-Key Hero Stage */
 .hero-fission-stage {
   position: relative;
   display: flex;
@@ -215,10 +219,10 @@ a:hover {
   margin: 0 auto 14px;
   width: 100%;
   max-width: 880px;
-  min-height: 150px;
+  min-height: 184px;
   border-radius: 10px;
   border: 1px solid rgba(226, 232, 240, 0.85);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.78) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.82) 100%);
   padding: 6px 12px;
   overflow: hidden;
 }
@@ -227,7 +231,7 @@ a:hover {
   display: block;
   width: 100%;
   max-width: 840px;
-  height: 152px;
+  height: 184px;
 }
 
 .fission-toggle {
@@ -1041,6 +1045,11 @@ a:hover {
     gap: 8px;
   }
 
+  .brand-logo {
+    width: 40px;
+    height: 22px;
+  }
+
   .hero {
     padding: 26px 0 34px;
   }
@@ -1052,12 +1061,12 @@ a:hover {
   }
 
   .hero-fission-stage {
-    min-height: 112px;
+    min-height: 136px;
     padding: 18px 8px 8px;
   }
 
   .fission-canvas {
-    height: 102px;
+    height: 126px;
   }
 
   .fission-toggle {
