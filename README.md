@@ -1,10 +1,10 @@
-# EnterpriseFlow — Public Project Page
+# EnterpriseFlow — Official Website
 
-Pure static academic project page for **EnterpriseFlow** (closed-source autonomous Kubernetes SRE agent), designed for direct hosting on GitHub Pages with zero external CDN dependencies and zero proprietary architecture disclosure.
+Minimalist, pixel-styled static landing page for **EnterpriseFlow** (Apache 2.0 open-source, evidence-driven autonomous Kubernetes SRE agent). Zero external CDN or font dependencies so it loads quickly from both mainland China and overseas.
 
 ## Local Preview
 
-Open `index.html` directly in any browser, or run a local static preview server:
+Open `index.html` directly in your browser, or run:
 
 ```bash
 cd E:\code\Enterpriseflow-web
@@ -13,24 +13,18 @@ python -m http.server 8088
 
 Then visit `http://127.0.0.1:8088`.
 
-## Publish to GitHub Pages
+## Deploy to Your Linux Server (China & Global Access)
 
-1. Push this directory to `https://github.com/ICPC-zzz/Enterpriseflow-web`:
-   ```bash
-   cd E:\code\Enterpriseflow-web
-   git init -b main
-   git add .
-   git commit -m "Add EnterpriseFlow academic project page"
-   git remote add origin https://github.com/ICPC-zzz/Enterpriseflow-web.git
-   git push -u origin main
-   ```
-2. On GitHub, change the repository visibility to **Public** when ready.
-3. Go to **Settings → Pages → Build and deployment**:
-   - **Source**: `Deploy from a branch`
-   - **Branch**: `main` / `/ (root)`
-   - Click **Save**.
-4. Your site will be live at `https://icpc-zzz.github.io/Enterpriseflow-web/`.
+First-time setup (installs Nginx, configures gzip + caching, opens TCP 80/443 globally without GeoIP blocking, and uploads all site files):
 
-## Updating After Official Leaderboard Listing
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\deploy.ps1 -ServerIp <YOUR_SERVER_IP> -InitServer
+```
 
-Once SREGym officially publishes the score on the leaderboard, update the status badge and notice banner in `index.html` from *"Submitted for Review"* to the official verified leaderboard link.
+Subsequent updates (only uploads updated static files):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\deploy.ps1 -ServerIp <YOUR_SERVER_IP>
+```
+
+> **Cloud Firewall Reminder**: In your cloud console Security Group (安全组), ensure an inbound rule allows **TCP 80** (and **443** once HTTPS is added) from **`0.0.0.0/0`** with no country/region IP restriction.
